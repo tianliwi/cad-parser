@@ -1,0 +1,19 @@
+# Select "openai" or "deepseek". The file is reloaded for every question,
+# so switching providers does not require restarting the web application.
+provider: openai
+
+providers:
+  openai:
+    api_key: ${OPENAI_API_KEY}
+    base_url: https://api.openai.com/v1
+    model: gpt-4.1-mini
+
+  deepseek:
+    api_key: ${DEEPSEEK_API_KEY}
+    base_url: https://api.deepseek.com
+    model: deepseek-chat
+
+request:
+  timeout_seconds: 60
+  max_tokens: 1500
+  temperature: 0.2

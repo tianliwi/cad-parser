@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>电气 CAD 智能分析</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d8deea;
+      --panel: #ffffff;
+      --page: #f3f6fb;
+      --primary: #1769e0;
+      --primary-dark: #0f4fac;
+      --success: #11845b;
+      --danger: #c9362b;
+      --warning: #b26a00;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--page);
+      font: 15px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    header {
+      padding: 30px 24px 24px;
+      color: white;
+      background: linear-gradient(125deg, #102b57, #1769e0);
+    }
+    header div, main { max-width: 1180px; margin: auto; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    h2 { margin: 0 0 18px; font-size: 20px; }
+    p { margin: 6px 0; }
+    main { padding: 24px; }
+    .panel {
+      padding: 22px;
+      margin-bottom: 20px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 5px 22px rgba(31, 46, 80, .06);
+    }
+    .upload-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+    .file-box {
+      padding: 18px;
+      border: 2px dashed #9db3d6;
+      border-radius: 10px;
+      background: #f8fbff;
+    }
+    input[type=file] { width: 100%; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 18px;
+      color: white;
+      background: var(--primary);
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-dark); }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    .hidden { display: none !important; }
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 14px 0 7px;
+    }
+    .progress {
+      height: 10px;
+      overflow: hidden;
+      background: #e8edf5;
+      border-radius: 999px;
+    }
+    .progress div {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #1769e0, #36a3ff);
+      transition: width .35s ease;
+    }
+    .error {
+      margin-top: 12px;
+      padding: 11px 13px;
+      color: var(--danger);
+      background: #fff2f0;
+      border-radius: 8px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      padding: 16px;
+      background: #f8faff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .card strong { display: block; font-size: 25px; }
+    .card span { color: var(--muted); }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+    }
+    .counts, .findings { margin: 0; padding-left: 20px; }
+    .preview {
+      width: 100%;
+      max-height: 680px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+    .notice {
+      padding: 12px;
+      margin-top: 14px;
+      color: #704500;
+      background: #fff8e7;
+      border-radius: 8px;
+    }
+    .chat {
+      min-height: 180px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding: 14px;
+      background: #f7f9fd;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .message {
+      max-width: 88%;
+      padding: 10px 13px;
+      margin: 8px 0;
+      white-space: pre-wrap;
+      border-radius: 10px;
+    }
+    .message.user {
+      margin-left: auto;
+      color: white;
+      background: var(--primary);
+    }
+    .message.assistant {
+      background: white;
+      border: 1px solid var(--line);
+    }
+    .ask-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    textarea {
+      min-height: 74px;
+      resize: vertical;
+      padding: 11px;
+      border: 1px solid #aeb9cb;
+      border-radius: 9px;
+      font: inherit;
+    }
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .examples button {
+      padding: 7px 11px;
+      color: var(--primary-dark);
+      background: #eaf2ff;
+      font-weight: 500;
+    }
+    @media (max-width: 800px) {
+      .upload-row, .result-grid, .ask-row { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>电气 CAD 智能分析</h1>
+      <p>上传 DWG 或 DXF，识别电气元件、提取设备表并进行有依据的 LLM 问答。</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>1. 上传设计图</h2>
+      <div class="upload-row">
+        <div class="file-box">
+          <input id="fileInput" type="file" accept=".dwg,.dxf">
+          <p>支持 DWG、DXF，默认最大 100 MB。原始图纸仅在本机处理。</p>
+        </div>
+        <button id="startButton">开始识别</button>
+      </div>
+      <div id="progressArea" class="hidden">
+        <div class="status-line">
+          <span id="stageText">等待分析</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+      </div>
+      <div id="errorBox" class="error hidden"></div>
+    </section>
+
+    <section id="resultPanel" class="panel hidden">
+      <h2>2. 识别结果</h2>
+      <div class="cards">
+        <div class="card"><strong id="detectedCount">0</strong><span>候选元件</span></div>
+        <div class="card"><strong id="equipmentCount">0</strong><span>设备表行</span></div>
+        <div class="card"><strong id="reviewCount">0</strong><span>待复核规则</span></div>
+        <div class="card"><strong id="failCount">0</strong><span>失败规则</span></div>
+      </div>
+      <div class="result-grid">
+        <div>
+          <h3>元件类型</h3>
+          <ul id="componentCounts" class="counts"></ul>
+          <h3>规则结果</h3>
+          <ul id="findingList" class="findings"></ul>
+          <div class="notice">
+            当前结果来自图例模板匹配，不保证识别全部元件；连接关系和安全结论需要人工复核。
+          </div>
+        </div>
+        <div>
+          <h3>标注预览</h3>
+          <img id="previewImage" class="preview" alt="元件识别标注图">
+        </div>
+      </div>
+    </section>
+
+    <section id="chatPanel" class="panel hidden">
+      <h2>3. 图纸问答</h2>
+      <p>LLM 只接收设备表、检测清单和规则结果，不接收原始 DWG/DXF 文件。</p>
+      <p>当前 LLM 服务：<strong id="llmService">读取配置中...</strong></p>
+      <div class="examples">
+        <button data-question="图中识别到了哪些类型的元件？">有哪些元件？</button>
+        <button data-question="设备表中有哪些断路器，它们的型号是什么？">断路器型号</button>
+        <button data-question="哪些检测结果置信度较低，需要人工复核？">低置信度结果</button>
+        <button data-question="当前有哪些规则失败或需要复核？">规则结果</button>
+      </div>
+      <div id="chatMessages" class="chat">
+        <div class="message assistant">识别已完成。你可以询问设备数量、型号、坐标、置信度和基础规则结果。</div>
+      </div>
+      <div class="ask-row">
+        <textarea id="questionInput" placeholder="例如：35kV 电流互感器有哪些型号？"></textarea>
+        <button id="askButton">发送问题</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const startButton = document.getElementById("startButton");
+    const progressArea = document.getElementById("progressArea");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    const stageText = document.getElementById("stageText");
+    const errorBox = document.getElementById("errorBox");
+    const resultPanel = document.getElementById("resultPanel");
+    const chatPanel = document.getElementById("chatPanel");
+    const askButton = document.getElementById("askButton");
+    const questionInput = document.getElementById("questionInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const llmService = document.getElementById("llmService");
+    let currentJobId = null;
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.add("hidden");
+    }
+
+    async function loadLlmConfig() {
+      try {
+        const response = await fetch("/api/llm-config");
+        if (!response.ok) throw new Error(await readError(response));
+        const config = await response.json();
+        const state = config.configured ? "API Key 已配置" : "API Key 未配置";
+        llmService.textContent = `${config.provider} / ${config.model}（${state}）`;
+      } catch (error) {
+        llmService.textContent = `配置错误：${error.message}`;
+      }
+    }
+
+    async function readError(response) {
+      try {
+        const body = await response.json();
+        return body.detail || JSON.stringify(body);
+      } catch {
+        return `请求失败：HTTP ${response.status}`;
+      }
+    }
+
+    startButton.addEventListener("click", async () => {
+      clearError();
+      const file = fileInput.files[0];
+      if (!file) {
+        showError("请选择 DWG 或 DXF 文件。");
+        return;
+      }
+      startButton.disabled = true;
+      resultPanel.classList.add("hidden");
+      chatPanel.classList.add("hidden");
+      progressArea.classList.remove("hidden");
+      progressBar.style.width = "0%";
+
+      const form = new FormData();
+      form.append("file", file);
+      try {
+        const response = await fetch("/api/jobs", { method: "POST", body: form });
+        if (!response.ok) throw new Error(await readError(response));
+        const body = await response.json();
+        currentJobId = body.job_id;
+        await pollJob();
+      } catch (error) {
+        showError(error.message);
+        startButton.disabled = false;
+      }
+    });
+
+    async function pollJob() {
+      try {
+        const response = await fetch(`/api/jobs/${currentJobId}`);
+        if (!response.ok) throw new Error(await readError(response));
+        const job = await response.json();
+        progressBar.style.width = `${job.progress}%`;
+        progressText.textContent = `${job.progress}%`;
+        stageText.textContent = job.stage;
+
+        if (job.status === "completed") {
+          renderResult(job.result);
+          startButton.disabled = false;
+          return;
+        }
+        if (job.status === "failed") {
+          throw new Error(job.error || "识别失败");
+        }
+        setTimeout(pollJob, 1500);
+      } catch (error) {
+        showError(error.message);
+        startButton.disabled = false;
+      }
+    }
+
+    function renderResult(result) {
+      document.getElementById("detectedCount").textContent = result.summary.detected_components;
+      document.getElementById("equipmentCount").textContent = result.summary.equipment_rows;
+      document.getElementById("reviewCount").textContent = result.finding_counts.review || 0;
+      document.getElementById("failCount").textContent = result.finding_counts.fail || 0;
+
+      const counts = document.getElementById("componentCounts");
+      counts.replaceChildren();
+      Object.entries(result.component_counts).forEach(([name, count]) => {
+        const item = document.createElement("li");
+        item.textContent = `${name}: ${count}`;
+        counts.appendChild(item);
+      });
+
+      const findings = document.getElementById("findingList");
+      findings.replaceChildren();
+      result.findings.forEach((finding) => {
+        const item = document.createElement("li");
+        item.textContent = `[${finding.status.toUpperCase()}] ${finding.rule_id}`;
+        findings.appendChild(item);
+      });
+
+      document.getElementById("previewImage").src = `${result.preview_url}?t=${Date.now()}`;
+      resultPanel.classList.remove("hidden");
+      chatPanel.classList.remove("hidden");
+      resultPanel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function addMessage(role, text) {
+      const message = document.createElement("div");
+      message.className = `message ${role}`;
+      message.textContent = text;
+      chatMessages.appendChild(message);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return message;
+    }
+
+    askButton.addEventListener("click", askQuestion);
+    questionInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        askQuestion();
+      }
+    });
+    document.querySelectorAll("[data-question]").forEach((button) => {
+      button.addEventListener("click", () => {
+        questionInput.value = button.dataset.question;
+        askQuestion();
+      });
+    });
+
+    async function askQuestion() {
+      clearError();
+      const question = questionInput.value.trim();
+      if (!question || !currentJobId) return;
+      addMessage("user", question);
+      questionInput.value = "";
+      askButton.disabled = true;
+      const pending = addMessage("assistant", "正在根据识别结果分析...");
+      try {
+        const response = await fetch(`/api/jobs/${currentJobId}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        if (!response.ok) throw new Error(await readError(response));
+        const body = await response.json();
+        pending.textContent = body.answer;
+        pending.title = `${body.provider} / ${body.model}`;
+      } catch (error) {
+        pending.textContent = `问答失败：${error.message}`;
+      } finally {
+        askButton.disabled = false;
+        questionInput.focus();
+      }
+    }
+
+    loadLlmConfig();
+  </script>
+</body>
+</html>

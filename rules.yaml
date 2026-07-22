@@ -1,0 +1,33 @@
+rules:
+  - id: breaker-present
+    type: min_detected_components
+    description: The design should contain at least one circuit breaker.
+    severity: error
+    component_type: circuit_breaker
+    minimum: 1
+
+  - id: current-transformer-present
+    type: min_detected_components
+    description: The design should contain current transformers for measurement or protection.
+    severity: error
+    component_type: current_transformer
+    minimum: 1
+
+  - id: disconnect-switch-present
+    type: min_detected_components
+    description: The design should contain at least one disconnect switch.
+    severity: warning
+    component_type: disconnect_switch
+    minimum: 1
+
+  - id: detection-confidence
+    type: minimum_confidence
+    description: Low-confidence symbol detections require engineer review.
+    severity: warning
+    threshold: 0.65
+
+  - id: equipment-model-required
+    type: schedule_field_required
+    description: Every equipment schedule row should include a model or specification.
+    severity: warning
+    field: model_or_specification

@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+llm_config.local.yaml
+web-data/

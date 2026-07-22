@@ -1,0 +1,8 @@
+ezdxf==1.4.2
+fastapi==0.115.12
+matplotlib==3.10.3
+opencv-python-headless==4.11.0.86
+openai==1.82.1
+python-multipart==0.0.20
+PyYAML==6.0.2
+uvicorn==0.34.2
